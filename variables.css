@@ -1,0 +1,79 @@
+:root {
+  /* Handwritten & Notebook Typography */
+  --font-hand-title: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+  --font-hand: 'Patrick Hand', 'Segoe Print', 'Comic Sans MS', cursive;
+  --font-mono: 'Patrick Hand', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+}
+
+/* Light Notebook Paper Theme (Default) */
+[data-theme="light"] {
+  --bg-app: #f3ede0;
+  --bg-card: #fffdf7;
+  --bg-elevated: #f7f1e3;
+  --bg-hover: rgba(180, 145, 95, 0.08);
+  --bg-weekend: rgba(217, 119, 6, 0.055);
+  --bg-today: rgba(250, 204, 21, 0.22);
+  --bg-input: #fffef9;
+  --border: #e5dccb;
+  --border-strong: #cfc2aa;
+  --margin-rule: rgba(220, 95, 95, 0.35);
+
+  --text-primary: #2b2623;
+  --text-secondary: #6b6157;
+  --text-muted: #9a8f82;
+  --c-total: #1f1a17;
+
+  /* Fountain-pen / Highlighter muscle palette */
+  --c-legs: #15803d;
+  --c-legs-soft: rgba(22, 163, 74, 0.14);
+  --c-core: #b45309;
+  --c-core-soft: rgba(217, 119, 6, 0.16);
+  --c-arms: #1d4ed8;
+  --c-arms-soft: rgba(37, 99, 235, 0.13);
+  --c-uppbdy: #6d28d9;
+  --c-uppbdy-soft: rgba(124, 58, 237, 0.13);
+
+  --c-accent: #2563eb;
+  --c-danger: #dc2626;
+  --c-success: #15803d;
+
+  --shadow-sm: 0 2px 6px rgba(68, 52, 34, 0.07);
+}
+
+/* Dark Sketchbook / Chalkboard Theme */
+[data-theme="dark"] {
+  --bg-app: #171614;
+  --bg-card: #211f1c;
+  --bg-elevated: #2a2723;
+  --bg-hover: rgba(245, 236, 220, 0.06);
+  --bg-weekend: rgba(245, 158, 11, 0.07);
+  --bg-today: rgba(56, 189, 248, 0.14);
+  --bg-input: #1a1816;
+  --border: #332f2a;
+  --border-strong: #4a443d;
+  --margin-rule: rgba(239, 108, 108, 0.35);
+
+  --text-primary: #f2ece1;
+  --text-secondary: #b5aa9c;
+  --text-muted: #80766a;
+  --c-total: #fffaf0;
+
+  --c-legs: #34d399;
+  --c-legs-soft: rgba(52, 211, 153, 0.16);
+  --c-core: #fbbf24;
+  --c-core-soft: rgba(251, 191, 36, 0.16);
+  --c-arms: #60a5fa;
+  --c-arms-soft: rgba(96, 165, 250, 0.16);
+  --c-uppbdy: #a78bfa;
+  --c-uppbdy-soft: rgba(167, 139, 250, 0.16);
+
+  --c-accent: #38bdf8;
+  --c-danger: #f87171;
+  --c-success: #34d399;
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+}

@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Exercise Log</title>
+  <meta name="description" content="Handwritten notebook-style antichronological exercise journal, 7-day moving average trends, and diet cycle tracker." />
+  <meta name="theme-color" content="#fbf8f1" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+
+  <!-- Handwritten Notebook Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Patrick+Hand&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="variables.css" />
+  <link rel="stylesheet" href="layout.css" />
+  <link rel="stylesheet" href="components.css" />
+
+  <!-- Chart.js for interactive trend visualizations -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <img src="icon.svg" alt="Exercise Log" class="brand-icon" width="24" height="24" />
+          <h1 class="app-title">Exercise Log</h1>
+          <span class="save-indicator" id="saveIndicator" aria-live="polite">Local</span>
+        </div>
+
+        <div class="header-actions">
+          <button class="btn btn-xs sync-pill" id="quickSyncBtn" title="Push local changes to GitHub data.json">
+            <span id="quickSyncLabel">Sync</span>
+          </button>
+          <button class="icon-btn" id="themeToggleBtn" title="Toggle light/dark theme" aria-label="Toggle theme">
+            <span id="themeIcon">🌙</span>
+          </button>
+          <button class="icon-btn" id="dataMenuBtn" title="GitHub Sync & Backup Settings" aria-label="Sync and Data tools">
+            <span>⚙</span>
+          </button>
+        </div>
+      </div>
+
+      <nav class="tab-nav" role="tablist" aria-label="Primary Views">
+        <button class="tab-btn active" role="tab" aria-selected="true" data-tab="journal">Journal</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="trends">Trends</button>
+        <button class="tab-btn" role="tab" aria-selected="false" data-tab="diet">Diet &amp; Plan</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- GitHub Sync & Data Management Drawer -->
+  <section class="data-drawer hidden" id="dataDrawer" aria-label="GitHub Sync and Data Backup">
+    <div class="drawer-inner drawer-stack">
+      <div class="sync-config-row">
+        <div class="drawer-meta">
+          <strong>GitHub Sync (<code>data.json</code>)</strong>
+          <span class="muted" id="storageStats">967 logged days</span>
+        </div>
+        <div class="sync-fields">
+          <input type="text" id="ghOwnerInput" class="sync-input" placeholder="GitHub Owner" autocomplete="off" />
+          <input type="text" id="ghRepoInput" class="sync-input" placeholder="Repo Name" autocomplete="off" />
+          <input type="text" id="ghBranchInput" class="sync-input sync-input-sm" placeholder="main" value="main" autocomplete="off" />
+          <input type="password" id="ghTokenInput" class="sync-input sync-input-token" placeholder="Fine-Grained PAT (Contents: R/W)" autocomplete="off" />
+          <label class="checkbox-label" title="Automatically push changes to GitHub 2 seconds after editing">
+            <input type="checkbox" id="ghAutoSyncCheck" />
+            <span>Auto-sync</span>
+          </label>
+          <button class="btn btn-sm" id="saveGhConfigBtn">Save</button>
+          <button class="btn btn-sm" id="pullGhBtn">Pull</button>
+          <button class="btn btn-sm btn-primary" id="pushGhBtn">Push</button>
+        </div>
+      </div>
+
+      <div class="drawer-divider"></div>
+
+      <div class="drawer-backup-row">
+        <span class="muted">Token stays in this browser only. Syncs across devices via your repo's <code>data.json</code>.</span>
+        <div class="drawer-buttons">
+          <button class="btn btn-sm" id="exportJsonBtn">Export JSON</button>
+          <button class="btn btn-sm" id="exportCsvBtn">Export CSV</button>
+          <label class="btn btn-sm file-label">
+            Import JSON
+            <input type="file" id="importJsonInput" accept=".json" hidden />
+          </label>
+          <button class="btn btn-sm btn-danger" id="resetSeedBtn">Reset Seed</button>
+          <button class="btn btn-sm btn-ghost" id="closeDrawerBtn">Close</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="app-main">
+    <!-- TAB 1: JOURNAL -->
+    <section class="tab-panel active" id="panel-journal" role="tabpanel">
+      <!-- Collapsible KPI Summary -->
+      <section class="card notebook-card collapsible" data-collapse-id="kpi">
+        <button type="button" class="collapse-head" aria-expanded="true">
+          <span class="collapse-title">Rolling Averages</span>
+          <span class="collapse-summary" id="kpiCollapsedSummary"></span>
+          <span class="collapse-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="collapse-body">
+          <div class="kpi-table-wrap">
+            <table class="kpi-table">
+              <thead>
+                <tr>
+                  <th class="col-metric">Window</th>
+                  <th class="col-num"><span class="dot dot-legs"></span>Legs</th>
+                  <th class="col-num"><span class="dot dot-core"></span>Core</th>
+                  <th class="col-num"><span class="dot dot-arms"></span>Arms</th>
+                  <th class="col-num"><span class="dot dot-uppbdy"></span>UppBody</th>
+                  <th class="col-num col-total">Total</th>
+                </tr>
+              </thead>
+              <tbody id="kpiTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Collapsible Quick Fill & Filter Toolbar -->
+      <section class="card notebook-card collapsible" data-collapse-id="toolbar">
+        <button type="button" class="collapse-head" aria-expanded="true">
+          <span class="collapse-title">Quick Fill &amp; Filter</span>
+          <span class="collapse-summary" id="activeDateLabel">Today</span>
+          <span class="collapse-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="collapse-body toolbar-body">
+          <div class="quick-bar">
+            <div class="preset-chips" id="presetChips" aria-label="Quick workout presets"></div>
+            <div class="tag-chips" id="tagChips" aria-label="Quick note tags"></div>
+          </div>
+
+          <div class="filter-bar">
+            <div class="search-wrap">
+              <input
+                type="search"
+                id="journalSearch"
+                class="search-input"
+                placeholder="Filter notes or date (dumbbells, 2026-12, sick)..."
+                autocomplete="off"
+              />
+            </div>
+            <div class="filter-pills" id="muscleFilters">
+              <button class="pill active" data-filter="all">All</button>
+              <button class="pill" data-filter="legs">Legs</button>
+              <button class="pill" data-filter="core">Core</button>
+              <button class="pill" data-filter="arms">Arms</button>
+              <button class="pill" data-filter="uppbdy">UppBody</button>
+              <button class="pill" data-filter="rest">Rest</button>
+            </div>
+            <div class="filter-meta">
+              <span id="rowCountBadge" class="count-badge">0 rows</span>
+              <button class="btn btn-xs btn-ghost" id="jumpTodayBtn" title="Scroll to today">Today ↑</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Antichronological Notebook Grid -->
+      <section class="card notebook-card notebook-page grid-card">
+        <div class="grid-scroll" id="journalGridScroll">
+          <table class="excel-table" id="journalTable">
+            <thead>
+              <tr>
+                <th class="col-date">Date</th>
+                <th class="col-score col-legs">Legs</th>
+                <th class="col-score col-core">Core</th>
+                <th class="col-score col-arms">Arms</th>
+                <th class="col-score col-uppbdy">UppBody</th>
+                <th class="col-score col-total">Tot</th>
+                <th class="col-notes">Notes</th>
+              </tr>
+            </thead>
+            <tbody id="journalTableBody"></tbody>
+          </table>
+          <div class="load-more-wrap" id="loadMoreWrap">
+            <button class="btn btn-sm btn-ghost" id="loadMoreBtn">Load older rows</button>
+          </div>
+        </div>
+      </section>
+    </section>
+
+    <!-- TAB 2: TRENDS (3 Charts with Horizontal Timeline Panning) -->
+    <section class="tab-panel" id="panel-trends" role="tabpanel">
+      <section class="card notebook-card collapsible" data-collapse-id="trendsKpi">
+        <button type="button" class="collapse-head" aria-expanded="true">
+          <span class="collapse-title">Average Summary</span>
+          <span class="collapse-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="collapse-body pad-sm">
+          <div class="trends-kpi-strip" id="trendsKpiStrip"></div>
+        </div>
+      </section>
+
+      <div class="charts-grid charts-grid-3">
+        <article class="card notebook-card chart-card collapsible" data-collapse-id="chartHistory">
+          <div class="collapse-head-bar">
+            <button type="button" class="collapse-head-inline" aria-expanded="true">
+              <span class="collapse-chevron" aria-hidden="true">▾</span>
+              <div>
+                <h2>Daily History (Stacked)</h2>
+                <p class="card-sub">Swipe chart or drag bar to pan timeline</p>
+              </div>
+            </button>
+            <div class="seg-control" data-chart="history">
+              <button class="seg-btn active" data-days="15">15d</button>
+              <button class="seg-btn" data-days="30">30d</button>
+              <button class="seg-btn" data-days="60">60d</button>
+            </div>
+          </div>
+          <div class="collapse-body">
+            <div class="chart-box chart-pannable" data-pan-chart="history">
+              <canvas id="chart15dHistory"></canvas>
+            </div>
+            <div class="chart-pan-bar" id="panBar-history">
+              <span class="pan-range-label" id="panLabel-history"></span>
+              <input type="range" class="pan-slider" id="panSlider-history" min="0" max="100" value="100" aria-label="Scroll Daily History timeline" />
+            </div>
+          </div>
+        </article>
+
+        <article class="card notebook-card chart-card collapsible" data-collapse-id="chartMaLine">
+          <div class="collapse-head-bar">
+            <button type="button" class="collapse-head-inline" aria-expanded="true">
+              <span class="collapse-chevron" aria-hidden="true">▾</span>
+              <div>
+                <h2>7d Moving Averages (Lines)</h2>
+                <p class="card-sub">Rolling 7-day trend &amp; total</p>
+              </div>
+            </button>
+            <div class="seg-control" data-chart="maLine">
+              <button class="seg-btn" data-days="30">30d</button>
+              <button class="seg-btn active" data-days="90">90d</button>
+              <button class="seg-btn" data-days="180">180d</button>
+              <button class="seg-btn" data-days="all">All</button>
+            </div>
+          </div>
+          <div class="collapse-body">
+            <div class="chart-box chart-pannable" data-pan-chart="maLine">
+              <canvas id="chart7dLine"></canvas>
+            </div>
+            <div class="chart-pan-bar" id="panBar-maLine">
+              <span class="pan-range-label" id="panLabel-maLine"></span>
+              <input type="range" class="pan-slider" id="panSlider-maLine" min="0" max="100" value="100" aria-label="Scroll 7d Line timeline" />
+            </div>
+          </div>
+        </article>
+
+        <article class="card notebook-card chart-card chart-card-wide collapsible" data-collapse-id="chartMaStacked">
+          <div class="collapse-head-bar">
+            <button type="button" class="collapse-head-inline" aria-expanded="true">
+              <span class="collapse-chevron" aria-hidden="true">▾</span>
+              <div>
+                <h2>7d Moving Averages (Stacked)</h2>
+                <p class="card-sub">Rolling muscle-group mix</p>
+              </div>
+            </button>
+            <div class="seg-control" data-chart="maStacked">
+              <button class="seg-btn" data-days="30">30d</button>
+              <button class="seg-btn active" data-days="90">90d</button>
+              <button class="seg-btn" data-days="180">180d</button>
+              <button class="seg-btn" data-days="all">All</button>
+            </div>
+          </div>
+          <div class="collapse-body">
+            <div class="chart-box chart-box-tall chart-pannable" data-pan-chart="maStacked">
+              <canvas id="chart7dStacked"></canvas>
+            </div>
+            <div class="chart-pan-bar" id="panBar-maStacked">
+              <span class="pan-range-label" id="panLabel-maStacked"></span>
+              <input type="range" class="pan-slider" id="panSlider-maStacked" min="0" max="100" value="100" aria-label="Scroll 7d Stacked timeline" />
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- TAB 3: DIET & REFERENCE -->
+    <section class="tab-panel" id="panel-diet" role="tabpanel">
+      <div class="diet-status-row" id="dietStatusRow"></div>
+
+      <div class="two-col-grid">
+        <article class="card notebook-card collapsible" data-collapse-id="dietLowCarb">
+          <div class="collapse-head-bar">
+            <button type="button" class="collapse-head-inline" aria-expanded="true">
+              <span class="collapse-chevron" aria-hidden="true">▾</span>
+              <div>
+                <h2>Low Carb Cycles</h2>
+                <p class="card-sub">Duration &amp; gap auto-calculated</p>
+              </div>
+            </button>
+            <button class="btn btn-xs" id="addLowCarbBtn">+ Add</button>
+          </div>
+          <div class="collapse-body">
+            <div class="table-wrap">
+              <table class="simple-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Start</th>
+                    <th>End</th>
+                    <th class="col-num">Days</th>
+                    <th class="col-num">Gap</th>
+                    <th>Status</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="lowCarbTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+
+        <article class="card notebook-card collapsible" data-collapse-id="dietFasting">
+          <div class="collapse-head-bar">
+            <button type="button" class="collapse-head-inline" aria-expanded="true">
+              <span class="collapse-chevron" aria-hidden="true">▾</span>
+              <div>
+                <h2>16:8 Fasting Cycles (168)</h2>
+                <p class="card-sub">Spring &amp; Autumn blocks</p>
+              </div>
+            </button>
+            <button class="btn btn-xs" id="addFastingBtn">+ Add</button>
+          </div>
+          <div class="collapse-body">
+            <div class="table-wrap">
+              <table class="simple-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Start</th>
+                    <th>End</th>
+                    <th class="col-num">Days</th>
+                    <th class="col-num">Gap</th>
+                    <th>Status</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="fastingTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <section class="card notebook-card collapsible" data-collapse-id="refPlans">
+        <button type="button" class="collapse-head" aria-expanded="true">
+          <span class="collapse-title">Reference Templates (Shredding / Bulking)</span>
+          <span class="collapse-chevron" aria-hidden="true">▾</span>
+        </button>
+        <div class="collapse-body pad-sm">
+          <div class="two-col-grid" id="referencePlansContainer"></div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>
